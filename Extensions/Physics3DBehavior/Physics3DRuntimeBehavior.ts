@@ -1131,6 +1131,71 @@ namespace gdjs {
       this._sharedData.stepped = false;
     }
 
+    updateFromBehaviorData(
+      oldBehaviorData: BehaviorData,
+      newBehaviorData: BehaviorData
+    ): boolean {
+      const oldData = oldBehaviorData as any;
+      const newData = newBehaviorData as any;
+
+      // Sync simple physics tunables (no body recreation required).
+      if (oldData.bullet !== newData.bullet) this.bullet = newData.bullet;
+      if (oldData.fixedRotation !== newData.fixedRotation)
+        this.fixedRotation = newData.fixedRotation;
+      if (oldData.density !== newData.density)
+        this.density = Math.max(0.0001, newData.density);
+      if (oldData.massOverride !== newData.massOverride)
+        this.massOverride = newData.massOverride || 0;
+      if (oldData.friction !== newData.friction)
+        this.friction = newData.friction;
+      if (oldData.restitution !== newData.restitution)
+        this.restitution = newData.restitution;
+      if (oldData.linearDamping !== newData.linearDamping)
+        this.linearDamping = Math.max(0, newData.linearDamping);
+      if (oldData.angularDamping !== newData.angularDamping)
+        this.angularDamping = Math.max(0, newData.angularDamping);
+      if (oldData.gravityScale !== newData.gravityScale)
+        this.gravityScale = newData.gravityScale;
+      if (oldData.layers !== newData.layers) this.layers = newData.layers;
+      if (oldData.masks !== newData.masks) this.masks = newData.masks;
+
+      // Detect shape-related changes that require rebuilding the body.
+      const shapeChanged =
+        oldData.shape !== newData.shape ||
+        oldData.shapeOrientation !== newData.shapeOrientation ||
+        oldData.shapeDimensionA !== newData.shapeDimensionA ||
+        oldData.shapeDimensionB !== newData.shapeDimensionB ||
+        oldData.shapeDimensionC !== newData.shapeDimensionC ||
+        oldData.shapeOffsetX !== newData.shapeOffsetX ||
+        oldData.shapeOffsetY !== newData.shapeOffsetY ||
+        oldData.shapeOffsetZ !== newData.shapeOffsetZ ||
+        oldData.massCenterOffsetX !== newData.massCenterOffsetX ||
+        oldData.massCenterOffsetY !== newData.massCenterOffsetY ||
+        oldData.massCenterOffsetZ !== newData.massCenterOffsetZ ||
+        oldData.meshShapeResourceName !== newData.meshShapeResourceName ||
+        oldData.bodyType !== newData.bodyType;
+
+      if (shapeChanged) {
+        this._shape = newData.shape;
+        this.meshShapeResourceName = newData.meshShapeResourceName || '';
+        this.shapeOrientation =
+          newData.shape === 'Box' ? 'Z' : newData.shapeOrientation;
+        this.shapeDimensionA = newData.shapeDimensionA;
+        this.shapeDimensionB = newData.shapeDimensionB;
+        this.shapeDimensionC = newData.shapeDimensionC;
+        this.shapeOffsetX = newData.shapeOffsetX || 0;
+        this.shapeOffsetY = newData.shapeOffsetY || 0;
+        this.shapeOffsetZ = newData.shapeOffsetZ || 0;
+        this.massCenterOffsetX = newData.massCenterOffsetX || 0;
+        this.massCenterOffsetY = newData.massCenterOffsetY || 0;
+        this.massCenterOffsetZ = newData.massCenterOffsetZ || 0;
+        this.bodyType = newData.bodyType;
+        this.recreateBody();
+      }
+
+      return true;
+    }
+
     onObjectHotReloaded() {
       this.updateBodyFromObject();
     }
